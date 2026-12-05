@@ -1,0 +1,27 @@
+# Secrets & local environment
+.env
+.venv/
+venv/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Frontend dependencies & logs
+frontend/node_modules/
+*.log
+
+# Runtime DB & scratch outputs
+*.duckdb
+*.duckdb.wal
+output_offline/
+output_local/
+
+# Original problem statement / JD PDFs kept locally untouched
+Problem_Statement.pdf
+AI_and_Data_Science_Intern_JD.pdf
