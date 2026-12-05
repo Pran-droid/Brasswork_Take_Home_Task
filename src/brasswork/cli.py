@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import sys
+import webbrowser
 from pathlib import Path
 
+import uvicorn
 from dotenv import load_dotenv
 
 from brasswork.eval import run_evaluation
 from brasswork.pipeline import run_pipeline
+from brasswork.server import create_app
 
 
 def _build_pipeline_parser() -> argparse.ArgumentParser:
@@ -74,6 +77,19 @@ def _build_eval_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _build_serve_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="brasswork-app",
+        description="Launch the local Brasswork staff review web application.",
+    )
+    parser.add_argument("--input", default=Path("data"), type=Path, help="Path to input data folder.")
+    parser.add_argument("--output", default=Path("output"), type=Path, help="Path to pipeline output folder.")
+    parser.add_argument("--host", default="127.0.0.1", help="Host interface to bind.")
+    parser.add_argument("--port", default=8000, type=int, help="Port to listen on.")
+    parser.add_argument("--open", action="store_true", help="Open the review app in the default browser.")
+    return parser
+
+
 def pipeline_main(argv: list[str] | None = None) -> int:
     """Run the CLI pipeline (`<cmd> --input <dir> --output <dir> [--offline]`)."""
     load_dotenv()
@@ -114,6 +130,19 @@ def eval_main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def serve_main(argv: list[str] | None = None) -> int:
+    """Start the local FastAPI + React staff review web app with one command."""
+    load_dotenv()
+    args = _build_serve_parser().parse_args(argv)
+    app = create_app(output_dir=args.output, input_dir=args.input)
+    url = f"http://{args.host}:{args.port}"
+    print(f"Serving Brasswork Reviewer at {url} (output={args.output})")
+    if args.open:
+        webbrowser.open(url)
+    uvicorn.run(app, host=args.host, port=args.port, workers=1, log_level="info")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Unified CLI entrypoint supporting direct flags or subcommands."""
     raw_args = list(sys.argv[1:] if argv is None else argv)
@@ -121,6 +150,8 @@ def main(argv: list[str] | None = None) -> int:
         return pipeline_main(raw_args[1:])
     if raw_args and raw_args[0] == "eval":
         return eval_main(raw_args[1:])
+    if raw_args and raw_args[0] == "serve":
+        return serve_main(raw_args[1:])
     return pipeline_main(raw_args)
 
 
