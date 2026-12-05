@@ -12,6 +12,7 @@ from brasswork.drafter_offline import draft_offline
 from brasswork.ingest import ingest_applications
 from brasswork.rules import evaluate_rule_checks, load_areas_config
 from brasswork.schemas import DraftRecord, RejectedRow, RuleCheckRow, SupersededRow
+from brasswork.storage import BrassworkStore
 
 
 def _write_rejected_csv(path: Path, rows: list[RejectedRow]) -> None:
@@ -88,6 +89,15 @@ def run_pipeline(
     _write_superseded_csv(output_dir / "superseded.csv", superseded)
     _write_rule_checks_csv(output_dir / "rule_checks.csv", rule_checks)
     _write_drafts_jsonl(output_dir / "drafts.jsonl", drafts)
+
+    store = BrassworkStore(output_dir / "brasswork.duckdb")
+    store.sync_pipeline_outputs(
+        current_apps=current_apps,
+        rule_checks=rule_checks,
+        drafts=drafts,
+        rejected=rejected,
+        superseded=superseded,
+    )
 
     return {
         "total_valid": len(valid_apps),
