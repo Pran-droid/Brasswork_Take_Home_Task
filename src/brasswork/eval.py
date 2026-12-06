@@ -445,7 +445,10 @@ def run_evaluation(
             summaries.append(load_summary_json(path))
     else:
         if offline or include_offline:
-            summaries.append(evaluate_offline(samples, areas_map=areas_map, runs=runs))
+            off_summary = evaluate_offline(samples, areas_map=areas_map, runs=runs)
+            summaries.append(off_summary)
+            if offline and save_json:
+                save_summary_json(off_summary, save_json)
         if not offline:
             llm_summary = evaluate_llm(samples, areas_map=areas_map, runs=runs, label=label)
             summaries.append(llm_summary)

@@ -109,3 +109,33 @@ def test_offline_evaluation_writes_report(tmp_path: Path) -> None:
     assert "Summary Comparison" in content
     assert "offline-deterministic" in content
     assert "Error Cases" in content
+
+
+def test_daily_quota_429_fails_fast_without_retries() -> None:
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(
+            429,
+            text='{"error":{"code":429,"message":"Requests per day limit exceeded."}}',
+        )
+
+    config = LLMConfig(base_url="https://api.example.com/v1", model="test-m", api_key="k", max_retries=5)
+    raw = {
+        "application_id": "APP-429",
+        "requested_areas": ["ELEC"],
+        "experience": "Arduino",
+        "project_idea": "LED",
+    }
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        try:
+            draft_one_llm(raw, config=config, client=client)
+        except RuntimeError as exc:
+            assert "429" in str(exc)
+        else:
+            raise AssertionError("Expected RuntimeError on 429 daily quota exhaustion")
+
+    assert calls == 1

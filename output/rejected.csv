@@ -1,0 +1,5 @@
+line_number,application_id,reason
+38,APP-99744,Missing contact method (need applicant.email or applicant.phone)
+70,APP-41327,Duplicate application_id (already seen on line 32)
+116,APP-99745,Missing required requested_areas (must contain at least one area_id)
+156,APP-40318,Invalid JSON: Expecting property name enclosed in double quotes
